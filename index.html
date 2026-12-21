@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b14">
+  <title>Supermarkt Dungeon · Vertical Slice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">24</div>
+        <div>
+          <h1>SUPERMARKT <span>DUNGEON</span></h1>
+          <p>EINKAUFEN IST DER DUNGEON-CRAWL</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="night-status"><i></i> NACHTSCHICHT · 03:00</span>
+        <button id="muteButton" class="ghost-button" type="button">SOUND AUS</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="game-column">
+        <div class="canvas-frame">
+          <canvas id="gameCanvas" width="1280" height="720" aria-label="Supermarkt Dungeon Spielcanvas"></canvas>
+          <div class="scanlines" aria-hidden="true"></div>
+
+          <div id="hud" class="hud hidden">
+            <div class="hud-top-left">
+              <div class="hud-card hearts-card">
+                <span class="hud-label">DEIN WAGEN</span>
+                <div id="hearts" class="hearts"></div>
+              </div>
+              <div class="hud-card quest-card">
+                <span class="hud-label">EINKAUFSLISTE</span>
+                <ul id="questList"></ul>
+              </div>
+            </div>
+            <div class="hud-top-right">
+              <div class="hud-card run-card">
+                <div><span class="hud-label">ZEIT</span><strong id="runTimer">0:00</strong></div>
+                <div><span class="hud-label">BARZAHLUNG</span><strong><span id="coinCount">3</span> €</strong></div>
+              </div>
+              <div class="hud-card noise-card">
+                <div class="noise-heading"><span class="hud-label">LÄRM</span><span id="noiseLabel">0%</span></div>
+                <div class="noise-track"><div id="noiseFill"></div></div>
+              </div>
+            </div>
+            <div id="itemBar" class="item-bar"></div>
+          </div>
+
+          <div id="toast" class="toast" role="status"></div>
+          <div id="interactionHint" class="interaction-hint"></div>
+          <div id="checkoutProgress" class="checkout-progress hidden">
+            <div class="checkout-heading"><span>KASSE 1 · SCAN-SEQUENZ</span><span id="checkoutLabel">SCAN 0/7</span></div>
+            <div class="checkout-track"><div id="checkoutFill"></div></div>
+          </div>
+
+          <div id="overlay" class="overlay">
+            <section id="titleScreen" class="screen title-screen">
+              <div class="eyebrow">VERTICAL SLICE · 01</div>
+              <h2>Der Laden ist zu.<br><span>Deine Liste nicht.</span></h2>
+              <p class="lead">Der wöchentliche Einkauf wird zum nächtlichen Dungeon-Crawl. Finde drei Produkte, überlebe den Laden und bring sie lebendig zur Kasse 1.</p>
+              <div class="feature-chips"><span>PROZEDURAL</span><span>JUICE FIRST</span><span>LEICHER HORROR</span></div>
+              <button id="startButton" class="primary-button" type="button">EINKAUF STARTEN <b>→</b></button>
+              <div class="title-controls"><span><kbd>WASD</kbd> bewegen</span><span><kbd>MAUS</kbd> zielen</span><span><kbd>CLICK</kbd> Dose werfen</span><span><kbd>E</kbd> Kasse</span></div>
+            </section>
+
+            <section id="tipScreen" class="screen tip-screen hidden">
+              <div class="eyebrow">OPTIONALES RISIKO · EINGANG</div>
+              <h2>Der Nacht-Tipp</h2>
+              <p id="tipQuestion" class="tip-question"></p>
+              <p class="muted">Richtig getippt gibt einen Run-Buff. Falsch getippt macht Lärm und weckt Aufmerksamkeit.</p>
+              <div id="tipOptions" class="tip-options"></div>
+              <span class="key-hint">TASTE 1–3 ODER KLICKEN</span>
+            </section>
+
+            <section id="pauseScreen" class="screen compact-screen hidden">
+              <div class="eyebrow">LOADEN PAUSIERT</div>
+              <h2>Kurze Pause.<br><span>Der Laden wartet.</span></h2>
+              <p class="lead">Esc setzt den Run fort. Der Supermarkt vergisst nichts.</p>
+              <div class="button-row">
+                <button id="resumeButton" class="primary-button" type="button">WEITER EINKAUFEN</button>
+                <button id="pauseRestartButton" class="ghost-button large" type="button">NEUER LADEN</button>
+              </div>
+            </section>
+
+            <section id="endScreen" class="screen compact-screen hidden">
+              <div class="eyebrow">RUN BEENDET</div>
+              <h2 id="endTitle">EINKAUF ERLEDIGT!</h2>
+              <p id="endText" class="lead"></p>
+              <div id="endStats" class="end-stats"></div>
+              <button id="endRestartButton" class="primary-button" type="button">NOCH EINMAL <b>↻</b></button>
+              <span class="key-hint">R ODER ENTER FÜR NEUEN RUN</span>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="side-card rule-card">
+          <div class="side-label">HEUTIGE LADENREGEL</div>
+          <h3 id="runRule">Regale im Umzug</h3>
+          <p id="ruleDescription">Regale rücken während des Runs. Licht und Geräusche warnen.</p>
+          <div class="rule-light"><i></i> LADENREGEL WIRD JEDEN RUN GEWÜRFELT</div>
+        </section>
+
+        <section class="side-card">
+          <div class="side-label">SO STEUERT'S SICH</div>
+          <ul class="controls-list">
+            <li><kbd>WASD</kbd><span>Bewegen</span></li>
+            <li><kbd>MAUS</kbd><span>Zielen</span></li>
+            <li><kbd>CLICK</kbd><span>Dose werfen</span></li>
+            <li><kbd>SHIFT</kbd><span>Kurzer Dash</span></li>
+            <li><kbd>1–4</kbd><span>Items nutzen</span></li>
+            <li><kbd>E</kbd><span>Kasse / Interaktion</span></li>
+            <li><kbd>ESC</kbd><span>Pause</span></li>
+          </ul>
+        </section>
+
+        <section class="side-card product-guide">
+          <div class="side-label">WARENKUNDE</div>
+          <p><i style="--product:#f6c85f"></i><strong>Dose</strong><span>Wurfwaffe · Lärm</span></p>
+          <p><i style="--product:#ff8c69"></i><strong>Pizza</strong><span>Schild · 1 Treffer</span></p>
+          <p><i style="--product:#70e1ff"></i><strong>Energydrink</strong><span>Tempo · 6 Sek.</span></p>
+          <p><i style="--product:#b8f28b"></i><strong>Tee</strong><span>Heilt ein Herz</span></p>
+          <p><i style="--product:#d6b5ff"></i><strong>Seife</strong><span>Leiser · 10 Sek.</span></p>
+          <p><i style="--product:#f4f1de"></i><strong>Milch</strong><span>Nur für die Liste</span></p>
+        </section>
+
+        <section class="side-card meta-card">
+          <div class="side-label">KUNDENKARTE</div>
+          <div id="metaStats"><strong>0</strong> Treuepunkte<br><span>0/0 Einkäufe · 0/6 Stats</span></div>
+          <p>Ab 5 Treuepunkten: Der erste Scan eines Runs ist leise.</p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer"><span>SUPERMARKT DUNGEON · FAN-MADE VERTICAL SLICE</span><span>KEIN BUILD-SCHRITT · CANVAS 2D</span></footer>
+  </div>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
